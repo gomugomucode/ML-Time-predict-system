@@ -1,13 +1,17 @@
 import axios from 'axios';
 
-const API_BASE = 'http://127.0.0.1:8000/api';
+export const API_BASE =
+  import.meta.env.VITE_API_BASE || 'https://ml-time-predict-system.onrender.com/api';
+
+export const WS_URL =
+  import.meta.env.VITE_WS_URL || 'wss://ml-time-predict-system.onrender.com/ws/queue/';
 
 const apiClient = axios.create({
   baseURL: API_BASE,
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 8000,
+  timeout: 60000,
 });
 
 export const api = {

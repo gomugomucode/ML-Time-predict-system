@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import { 
   Bell, 
   CheckCircle, 
@@ -10,8 +9,7 @@ import {
   ArrowRightCircle,
   Hash
 } from 'lucide-react';
-
-const API_BASE = 'http://127.0.0.1:8000/api';
+import { api } from '../api';
 
 export default function TellerScreen() {
   const [counterId, setCounterId] = useState(1);
@@ -25,8 +23,7 @@ export default function TellerScreen() {
     setStatusMessage(null);
 
     try {
-      const response = await axios.post(`${API_BASE}/tickets/call/${counterId}/`);
-      const data = response.data;
+      const data = await api.callNextTicket(counterId);
 
       if (data.status === 'success') {
         setServingTicket(data);
@@ -50,7 +47,7 @@ export default function TellerScreen() {
       console.error('Call next failed:', err);
       setStatusMessage({ 
         type: 'error', 
-        text: 'Failed to contact queue server. Ensure Django is running on port 8000.' 
+        text: 'Failed to contact queue server. If the backend is waking up from sleep, please try again in ~50 seconds.' 
       });
     } finally {
       setLoading(false);

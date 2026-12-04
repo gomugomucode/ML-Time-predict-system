@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from 'react';
+import { WS_URL } from './api';
 
 export function useQueueSocket(onMessageReceived) {
   const [isConnected, setIsConnected] = useState(false);
@@ -6,7 +7,7 @@ export function useQueueSocket(onMessageReceived) {
 
   useEffect(() => {
     // Connect to Django Channels ASGI server
-    ws.current = new WebSocket('ws://127.0.0.1:8000/ws/queue/');
+    ws.current = new WebSocket(WS_URL);
 
     ws.current.onopen = () => {
       console.log('✅ WebSocket Connected to Queue Server');

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import { 
   Ticket as TicketIcon, 
   Users, 
@@ -10,8 +9,7 @@ import {
   Printer
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
-
-const API_BASE = 'http://127.0.0.1:8000/api';
+import { api } from '../api';
 
 const SERVICES = [
   { code: 'ACC', name: 'Tuition & Semester Fee', icon: '💳', badge: 'Fast Track' },
@@ -31,11 +29,9 @@ export default function StudentKiosk() {
     setError(null);
 
     try {
-      const response = await axios.post(`${API_BASE}/tickets/issue/`, {
-        service_code: selectedService,
-      });
+      const data = await api.issueTicket(selectedService);
 
-      setTicket(response.data);
+      setTicket(data);
 
       // Trigger celebration confetti on successful ticket issuance
       confetti({
@@ -45,7 +41,7 @@ export default function StudentKiosk() {
       });
     } catch (err) {
       console.error('Error issuing ticket:', err);
-      setError('Unable to reach the queue server. Ensure your Django backend is running at port 8000.');
+      setError('Unable to reach the queue server. If the backend is waking up from sleep, please try again in ~50 seconds.');
     } finally {
       setLoading(false);
     }

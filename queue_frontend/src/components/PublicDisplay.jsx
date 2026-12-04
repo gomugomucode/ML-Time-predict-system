@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import axios from 'axios';
 import { Volume2, VolumeX, Users, Clock, MonitorPlay, Radio, Wifi, WifiOff } from 'lucide-react';
+import { api } from '../api';
 import { useQueueSocket } from '../useQueueSocket';
-
-const API_BASE = 'http://127.0.0.1:8000/api';
 
 export default function PublicDisplay() {
   const [queueData, setQueueData] = useState({ now_serving: [], upcoming: [], total_waiting: 0 });
@@ -75,10 +73,10 @@ export default function PublicDisplay() {
   useEffect(() => {
     const fetchInitial = async () => {
       try {
-        const res = await axios.get(`${API_BASE}/queue/status/`);
-        processQueueData(res.data, false);
-        if (res.data.now_serving && res.data.now_serving.length > 0) {
-          lastAnnouncedTicket.current = res.data.now_serving[0].ticket_number;
+        const data = await api.getQueueStatus();
+        processQueueData(data, false);
+        if (data.now_serving && data.now_serving.length > 0) {
+          lastAnnouncedTicket.current = data.now_serving[0].ticket_number;
         }
       } catch (err) {
         console.error('Failed to fetch initial public queue status', err);
@@ -93,8 +91,8 @@ export default function PublicDisplay() {
 
     const pollInterval = setInterval(async () => {
       try {
-        const res = await axios.get(`${API_BASE}/queue/status/`);
-        processQueueData(res.data, true);
+        const data = await api.getQueueStatus();
+        processQueueData(data, true);
       } catch (err) {
         console.warn('Fallback poll error:', err);
       }
