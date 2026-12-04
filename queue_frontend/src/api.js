@@ -41,6 +41,12 @@ export const api = {
     return res.data;
   },
 
+  // Mark active ticket(s) at a counter as completed
+  completeCounterTicket: async (counterId = 1) => {
+    const res = await apiClient.post(`/counters/${counterId}/complete/`);
+    return res.data;
+  },
+
   // Manual wait time prediction query
   predictWaitTime: async (params) => {
     const res = await apiClient.post('/predict/', params);

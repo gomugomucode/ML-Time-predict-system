@@ -7,6 +7,7 @@ All notable changes, refactors, architectural decisions, and documentation addit
 ## 📅 Chronological Version History
 
 ```
+PENDING (2026-12-04) - feat: add counter completion lifecycle, Render production URLs, channels/daphne deps, and clean stale queue tickets
 PENDING (2026-11-18) - feat: move ML training pipeline into Django backend (api/ml_trainer.py), add manage.py train_model command, and auto-train when wait_time_rf_model.joblib is missing
 PENDING (2026-11-16) - test: complete end-to-end live Chrome DevTools verification across Kiosk, Teller Desk, and Public Display Board with recording capture
 PENDING (2026-11-15) - feat: implement real-time WebSocket synchronization with Django Channels, Daphne ASGI server, and zero-latency broadcast layer
@@ -42,6 +43,20 @@ f12b122 (2026-10-16) - refactor: comment out dataframe column printing loop in m
 ---
 
 ## 🔍 Detailed Change Log by Release / Commit
+
+### [Prompt Work / Working Tree] — 2026-12-04: Render Cloud Deployment, Counter Completion Lifecycle & Queue Cleanup
+- **Type:** Full-Stack Deployment, Queue State Lifecycle & Bug Fix (`feat` / `fix` / `ops`)
+- **Author:** gomugomucode
+- **Affected Directories & Files:**
+  - `requirements.txt`: Added missing ASGI/WebSocket dependencies (`channels==4.3.2`, `daphne==4.2.3`) required by `settings.py` and `asgi.py` for Render deployment.
+  - `queue_backend/api/views.py`: Added `_complete_active_counter_tickets()` and `CompleteCounterTicketView` (`POST /api/counters/<counter_id>/complete/`), updated `CallNextTicketView` to auto-complete any previous `in_service` ticket at that counter before calling the next ticket (and removed duplicate `record_ground_truth()` save), and registered `complete_counter_ticket` in `ApiRootView`.
+  - `queue_backend/api/urls.py`: Registered `counters/<int:counter_id>/complete/` and `tickets/complete/<int:counter_id>/` routes.
+  - `queue_backend/api/tests.py`: Added `test_calling_next_auto_completes_previous_and_complete_endpoint_clears_board` verifying automatic counter completion and Public Display `now_serving` clearing.
+  - `queue_backend/db.sqlite3`: Marked 85 stale `in_service` test tickets as `completed` and 4 leftover Nov 18 `waiting` tickets (`ACC-030`–`ACC-032`, `ADM-003`) as `cancelled` so live queue wait times and Public Display start clean.
+  - `queue_frontend/src/api.js`: Centralized `API_BASE` (`https://ml-time-predict-system.onrender.com/api`, overridable via `VITE_API_BASE`) and `WS_URL` (`wss://ml-time-predict-system.onrender.com/ws/queue/`, overridable via `VITE_WS_URL`), increased Axios timeout to `60000` ms for Render free-tier wake-ups, and added `api.completeCounterTicket()`.
+  - `queue_frontend/src/useQueueSocket.js`: Switched from hardcoded `ws://127.0.0.1:8000/ws/queue/` to `WS_URL` from `src/api.js`.
+  - `queue_frontend/src/components/StudentKiosk.jsx`, `queue_frontend/src/components/PublicDisplay.jsx`, `queue_frontend/src/components/TellerScreen.jsx`: Removed duplicate hardcoded `127.0.0.1:8000` URLs in favor of `api` client helpers; added the **Complete Service** button and fixed the `> 10 min` drift badge label (`High Drift (> 10m)`) in `TellerScreen.jsx`.
+  - `queue_frontend/src/index.css`: Added `.action-row` flex layout and `.complete-btn` styles for Teller Desk actions.
 
 ### [Prompt Work / Working Tree] — 2026-11-18: Self-Contained Django ML Training Pipeline & Zero-Artifact Auto-Bootstrap
 - **Type:** ML Pipeline Architecture & Backend Portability (`feat` / `mlops` / `refactor`)

@@ -56,6 +56,38 @@ class QueueSystemIntegrationTests(TestCase):
         self.assertEqual(response.data["counter"], 1)
         self.assertIsNotNone(response.data["actual_wait_minutes"])
 
+    def test_calling_next_auto_completes_previous_and_complete_endpoint_clears_board(self):
+        t1 = self.client.post("/api/tickets/issue/", {"service_code": "ACC"}, format="json").data["ticket_number"]
+        t2 = self.client.post("/api/tickets/issue/", {"service_code": "ACC"}, format="json").data["ticket_number"]
+
+        # Call first ticket to Counter 1
+        res1 = self.client.post("/api/counters/1/call-next/")
+        self.assertEqual(res1.data["called_ticket"], t1)
+
+        # Call second ticket to Counter 1 -> t1 should auto-complete
+        res2 = self.client.post("/api/counters/1/call-next/")
+        self.assertEqual(res2.data["called_ticket"], t2)
+        self.assertEqual(res2.data["completed_previous_tickets"], [t1])
+        self.assertEqual(Ticket.objects.get(ticket_number=t1).status, "completed")
+        self.assertEqual(Ticket.objects.get(ticket_number=t2).status, "in_service")
+
+        # Only t2 should remain in now_serving
+        board = get_queue_state_data()
+        self.assertEqual([item["ticket_number"] for item in board["now_serving"]], [t2])
+
+        # Complete active ticket at Counter 1 -> now_serving becomes empty
+        comp_res = self.client.post("/api/counters/1/complete/")
+        self.assertEqual(comp_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(comp_res.data["status"], "success")
+        self.assertEqual(comp_res.data["completed_tickets"], [t2])
+        self.assertEqual(Ticket.objects.get(ticket_number=t2).status, "completed")
+        self.assertEqual(get_queue_state_data()["now_serving"], [])
+
+        # Completing again when empty returns status='empty'
+        empty_res = self.client.post("/api/counters/1/complete/")
+        self.assertEqual(empty_res.status_code, status.HTTP_200_OK)
+        self.assertEqual(empty_res.data["status"], "empty")
+
     def test_channel_layer_state(self):
         channel_layer = get_channel_layer()
         self.assertIsNotNone(channel_layer)

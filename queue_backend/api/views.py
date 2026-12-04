@@ -34,6 +34,9 @@ class ApiRootView(APIView):
                     "call_next_ticket": request.build_absolute_uri(
                         "/api/counters/1/call-next/"
                     ),
+                    "complete_counter_ticket": request.build_absolute_uri(
+                        "/api/counters/1/complete/"
+                    ),
                     "queue_status": request.build_absolute_uri("/api/queue/status/"),
                     "predict_wait_time": request.build_absolute_uri("/api/predict/"),
                     "admin_dashboard": request.build_absolute_uri("/admin/"),
@@ -287,11 +290,25 @@ class IssueTicketView(APIView):
         )
 
 
+def _complete_active_counter_tickets(counter: Counter) -> list[str]:
+    """
+    Marks any ticket currently in_service at the given counter as completed.
+    Returns the list of completed ticket numbers.
+    """
+    active_tickets = Ticket.objects.filter(counter=counter, status="in_service")
+    completed_numbers: list[str] = []
+    for active_ticket in active_tickets:
+        active_ticket.mark_as_completed()
+        completed_numbers.append(active_ticket.ticket_number)
+    return completed_numbers
+
+
 class CallNextTicketView(APIView):
     """
     POST /api/counters/<counter_id>/call-next/ or /api/tickets/call/<counter_id>/
-    Calls the oldest waiting ticket in FIFO order, marks as called,
-    computes actual wait time (W_q = t_S - t_A), and updates prediction audit log.
+    Completes any ticket currently in service at this counter, calls the oldest
+    waiting ticket in FIFO order, computes actual wait time (W_q = t_S - t_A),
+    and updates the prediction audit log.
     """
 
     def post(
@@ -314,14 +331,12 @@ class CallNextTicketView(APIView):
                 status=status.HTTP_200_OK,
             )
 
-        # Mark as called and compute actual wait time (W_q = t_S - t_A)
-        next_ticket.mark_as_called(counter)
+        # Auto-complete any ticket still active at this counter before calling the next one
+        completed_previous = _complete_active_counter_tickets(counter)
 
-        # Update prediction audit log with ground truth and error
-        if hasattr(next_ticket, "prediction_log"):
-            next_ticket.prediction_log.record_ground_truth(
-                next_ticket.actual_wait_minutes
-            )
+        # Mark as called and compute actual wait time (W_q = t_S - t_A)
+        # Note: mark_as_called also calls record_ground_truth on prediction_log.
+        next_ticket.mark_as_called(counter)
 
         prediction_error = (
             round(
@@ -342,9 +357,45 @@ class CallNextTicketView(APIView):
                 "status": "success",
                 "called_ticket": next_ticket.ticket_number,
                 "counter": counter.counter_number,
+                "completed_previous_tickets": completed_previous,
                 "actual_wait_minutes": next_ticket.actual_wait_minutes,
                 "predicted_wait_minutes": next_ticket.predicted_wait_minutes,
                 "prediction_error_minutes": prediction_error,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CompleteCounterTicketView(APIView):
+    """
+    POST /api/counters/<counter_id>/complete/ or /api/tickets/complete/<counter_id>/
+    Marks any ticket currently in_service at the counter as completed and broadcasts
+    the updated queue state so the Public Display Board clears finished calls.
+    """
+
+    def post(
+        self, request: Request, counter_id: int, *args: Any, **kwargs: Any
+    ) -> Response:
+        counter, _ = Counter.objects.get_or_create(counter_number=int(counter_id))
+        completed_tickets = _complete_active_counter_tickets(counter)
+
+        if not completed_tickets:
+            return Response(
+                {
+                    "status": "empty",
+                    "message": f"Counter {counter.counter_number} has no active ticket in service.",
+                    "counter": counter.counter_number,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        broadcast_queue_state()
+
+        return Response(
+            {
+                "status": "success",
+                "completed_tickets": completed_tickets,
+                "counter": counter.counter_number,
             },
             status=status.HTTP_200_OK,
         )

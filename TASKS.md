@@ -139,7 +139,8 @@ This document tracks all actionable engineering tasks across the 8 phases of the
   - Fallback path: If ML encounters error/missing values, immediately execute AST formula (System B: $\overline{S} = 2.38\text{ min}$).
 - [x] **Task 7.4 [P0]:** Develop REST API endpoints: *(Completed in `api/views.py` & verified)*
   - `POST /api/tickets/issue/`: Issues ticket token, counts current queue length, predicts wait time via in-memory ML model, creates `PredictionLog`, and returns token + EWT.
-  - `POST /api/counters/<counter_id>/call-next/`: Calls oldest waiting ticket in FIFO order, updates ticket state to `in_service`, records `called_at`, computes realized wait time ($W_q = t_S - t_A$), and synchronizes prediction error.
+  - `POST /api/counters/<counter_id>/call-next/`: Auto-completes any active ticket at the counter, calls oldest waiting ticket in FIFO order, updates ticket state to `in_service`, records `called_at`, computes realized wait time ($W_q = t_S - t_A$), and synchronizes prediction error.
+  - `POST /api/counters/<counter_id>/complete/`: Marks active `in_service` ticket(s) at the counter as `completed` and broadcasts updated queue state to clear the Public Display.
   - `POST /api/predict/`: Direct standalone prediction endpoint with parameter validation and automatic temporal inference.
   - `GET /` & `GET /api/`: Interactive API catalog and health check.
 - [x] **Task 7.5 [P1]:** Configure Django Channels (ASGI) and channel layer for real-time WebSocket events (`queue_updates`). *(Completed 2026-11-15 via Daphne + InMemoryChannelLayer)*
@@ -153,11 +154,11 @@ This document tracks all actionable engineering tasks across the 8 phases of the
   - Service selection form (Tuition & Semester Fee `ACC`, Admissions & Clearance `ADM`, Exam & Transcript `EXM`, General Inquiries `GEN`).
   - "Get Queue Token" action with real-time ML wait-time prediction and `canvas-confetti` celebration.
   - Printable digital pass slip (`window.print()`) with ahead in queue headcount, predicted duration, and issued timestamp.
-- [x] **Task 8.3 [P0]:** Build **Teller Counter Interface** (`src/components/TellerScreen.jsx`): *(Completed 2026-11-15)*
-  - Counter desk selector tabs (Counters 1 through 4).
-  - "Call Next Student" button dispatching tickets in FIFO order.
-  - Real-time serving display showing actual wait ($W_q$), predicted wait ($\hat{W}_q$), and prediction error ($|W_q - \hat{W}_q|$) with color-coded drift badges.
-  - Live waiting queue table and recent accuracy audit history.
+- [x] **Task 8.3 [P0]:** Build **Teller Counter Interface** (`src/components/TellerScreen.jsx`): *(Completed 2026-11-15; updated 2026-12-04)*
+  - Counter desk selector tabs (Counters 1 through 3).
+  - "Call Next Token" and "Complete Service" buttons dispatching tickets in FIFO order and clearing finished calls from the Public Display.
+  - Real-time serving display showing actual wait ($W_q$), predicted wait ($\hat{W}_q$), and prediction error ($|W_q - \hat{W}_q|$) with accuracy/drift labels (`<= 5m`, `5–10m`, `> 10m`).
+  - Live recent accuracy audit history.
 - [x] **Task 8.4 [P1]:** Build **Waiting Hall Display Screen** (`src/components/PublicDisplay.jsx`): *(Completed 2026-11-15)*
   - Fullscreen waiting room layout showing "NOW CALLING" hero ticket with desk destination arrows.
   - Live digital clock, heartbeat sync indicator, and upcoming ticket list with estimated arrival wait.

@@ -54,6 +54,37 @@ export default function TellerScreen() {
     }
   };
 
+  const handleCompleteService = async () => {
+    setLoading(true);
+    setStatusMessage(null);
+
+    try {
+      const data = await api.completeCounterTicket(counterId);
+
+      if (data.status === 'success') {
+        setServingTicket(null);
+        setStatusMessage({
+          type: 'success',
+          text: `Completed service for ${data.completed_tickets.join(', ')} at Counter ${counterId}`,
+        });
+      } else if (data.status === 'empty') {
+        setServingTicket(null);
+        setStatusMessage({
+          type: 'info',
+          text: data.message || `Counter ${counterId} has no active ticket to complete.`,
+        });
+      }
+    } catch (err) {
+      console.error('Complete service failed:', err);
+      setStatusMessage({
+        type: 'error',
+        text: 'Failed to contact queue server. If the backend is waking up from sleep, please try again in ~50 seconds.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="teller-container">
       {/* Top Bar: Counter Selection & Staff Status */}
@@ -98,7 +129,16 @@ export default function TellerScreen() {
               className="call-btn"
             >
               <Bell size={22} className={loading ? 'bell-ring' : ''} />
-              {loading ? 'Calling Next in Line...' : `Call Next Token (Counter ${counterId})`}
+              {loading ? 'Processing...' : `Call Next Token (Counter ${counterId})`}
+            </button>
+            <button
+              onClick={handleCompleteService}
+              disabled={loading}
+              className="complete-btn"
+              title="Mark current ticket completed and clear from Public Display"
+            >
+              <CheckCircle size={20} />
+              Complete Service
             </button>
           </div>
 
@@ -126,7 +166,11 @@ export default function TellerScreen() {
                     <div className="audit-label"><AlertTriangle size={14} /> Prediction Error (|W<sub>q</sub> - Ŵ|)</div>
                     <div className="audit-val">±{servingTicket.prediction_error_minutes} <span className="unit">min</span></div>
                     <div className="audit-sub">
-                      {servingTicket.prediction_error_minutes <= 5 ? 'High Accuracy (< 5m)' : 'Acceptable Variance'}
+                      {servingTicket.prediction_error_minutes <= 5
+                        ? 'High Accuracy (< 5m)'
+                        : servingTicket.prediction_error_minutes <= 10
+                        ? 'Acceptable Variance'
+                        : 'High Drift (> 10m)'}
                     </div>
                   </div>
                 </div>

@@ -650,8 +650,14 @@ body {
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
 }
 
+.action-row {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
 .call-btn {
-  width: 100%;
+  flex: 1.5;
   background: #16a34a;
   color: #ffffff;
   font-size: 17px;
@@ -666,7 +672,6 @@ body {
   gap: 10px;
   transition: background 0.15s ease-in-out;
   box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
-  margin-bottom: 24px;
 }
 
 .call-btn:hover:not(:disabled) {
@@ -677,6 +682,38 @@ body {
   background: #94a3b8;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.complete-btn {
+  flex: 1;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 16px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.15s ease-in-out;
+}
+
+.complete-btn:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+.complete-btn:disabled {
+  background: #94a3b8;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .action-row {
+    flex-direction: column;
+  }
 }
 
 .bell-ring {

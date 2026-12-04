@@ -2,6 +2,7 @@ from django.urls import path
 from api.views import (
     ApiRootView,
     CallNextTicketView,
+    CompleteCounterTicketView,
     IssueTicketView,
     PredictWaitTimeView,
     QueueStatusView,
@@ -21,5 +22,15 @@ urlpatterns = [
         "counters/<int:counter_id>/call-next/",
         CallNextTicketView.as_view(),
         name="call_next_ticket",
+    ),
+    path(
+        "tickets/complete/<int:counter_id>/",
+        CompleteCounterTicketView.as_view(),
+        name="complete_ticket",
+    ),
+    path(
+        "counters/<int:counter_id>/complete/",
+        CompleteCounterTicketView.as_view(),
+        name="complete_counter_ticket",
     ),
 ]
